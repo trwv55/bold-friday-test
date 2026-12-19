@@ -1,4 +1,4 @@
-import type { Pizza, State } from './types';
+import type { Participant, Pizza } from './types';
 import { menu, RUB } from './data';
 
 export type OwedRow = {
@@ -25,26 +25,50 @@ export const freeSlices = (pizza: Pizza): number =>
 export const isOrdered = (pizza: Pizza): boolean =>
   claimedCount(pizza) >= menu.min_slices_to_order;
 
-export const totalSlicesFor = (state: State, userId: string): number =>
-  state.collection.pizzas.reduce(
+export const isHalfHalf = (pizza: Pizza): boolean =>
+  !!(pizza.left && pizza.right && pizza.left.menuId !== pizza.right.menuId);
+
+export const sliceBasePrice = (pizza: Pizza, index: number): number => {
+  const half = menu.slices_per_half;
+  if (pizza.left && pizza.right) {
+    const flavor = index < half ? pizza.left : pizza.right;
+    return Math.round(flavor.price / menu.slices_per_pizza);
+  }
+  return Math.round(pizza.price / menu.slices_per_pizza);
+};
+
+export const slicePriceOf = (pizza: Pizza): number => sliceBasePrice(pizza, 0);
+
+export function freeSlicesByHalf(pizza: Pizza): { left: number; right: number } {
+  const half = menu.slices_per_half;
+  const left = pizza.slices.slice(0, half).filter((s) => !s.ownerId).length;
+  const right = pizza.slices.slice(half).filter((s) => !s.ownerId).length;
+  return { left, right };
+}
+
+const countSlicesOf = (pizzas: Pizza[], userId: string): number =>
+  pizzas.reduce(
     (sum, p) => sum + p.slices.filter((s) => s.ownerId === userId).length,
     0,
   );
 
-export function computeTotals(state: State): Totals {
-  const { collection } = state;
+export function computeTotals(args: {
+  pizzas: Pizza[];
+  participants: Participant[];
+  hostId: string;
+}): Totals {
+  const { pizzas, participants, hostId } = args;
   const min = menu.min_slices_to_order;
   const deliveryFee = menu.delivery_fee * RUB;
 
-  const ordered = collection.pizzas.filter((p) => claimedCount(p) >= min);
+  const ordered = pizzas.filter((p) => claimedCount(p) >= min);
 
-  const empty = ordered.length === 0;
-  if (empty) {
+  if (ordered.length === 0) {
     return {
-      perParticipant: collection.participants.map((p) => ({
+      perParticipant: participants.map((p) => ({
         id: p.id,
         name: p.name,
-        slices: totalSlicesFor(state, p.id),
+        slices: countSlicesOf(pizzas, p.id),
         owed: 0,
       })),
       orderTotal: 0,
@@ -66,25 +90,34 @@ export function computeTotals(state: State): Totals {
   );
   const orderTotal = discountedSubtotal + deliveryFee;
 
-  // Недобор распределяется пропорционально стоимости кусков.
-  // Для односторонней пиццы: каждый занятый кусок эффективно стоит price / N.
   const owedFloat: Record<string, number> = {};
   for (const p of ordered) {
-    const n = claimedCount(p);
-    const perSlice = (p.price / n) * (1 - discountPercent / 100);
-    for (const s of p.slices) {
-      if (s.ownerId) owedFloat[s.ownerId] = (owedFloat[s.ownerId] || 0) + perSlice;
+    const claimedIdx = p.slices
+      .map((s, i) => (s.ownerId ? i : -1))
+      .filter((i) => i >= 0);
+    const claimedValue = claimedIdx.reduce(
+      (sum, i) => sum + sliceBasePrice(p, i),
+      0,
+    );
+    if (claimedValue <= 0) continue;
+    const factor = p.price / claimedValue;
+    for (const i of claimedIdx) {
+      const owner = p.slices[i].ownerId!;
+      owedFloat[owner] =
+        (owedFloat[owner] || 0) + sliceBasePrice(p, i) * factor;
     }
   }
 
-  // Доставка поровну между всеми, у кого ≥1 куска в заказанной пицце.
+  for (const k of Object.keys(owedFloat)) {
+    owedFloat[k] *= 1 - discountPercent / 100;
+  }
+
   const claimers = Object.keys(owedFloat);
   if (claimers.length > 0) {
     const share = deliveryFee / claimers.length;
     for (const c of claimers) owedFloat[c] += share;
   }
 
-  // Округление до копейки, остаток — хосту (чтобы сумма сошлась в ноль).
   const rounded: Record<string, number> = {};
   let sum = 0;
   for (const [id, v] of Object.entries(owedFloat)) {
@@ -93,14 +126,13 @@ export function computeTotals(state: State): Totals {
     sum += r;
   }
   const diff = orderTotal - sum;
-  const target =
-    rounded[collection.hostId] !== undefined ? collection.hostId : claimers[0];
+  const target = rounded[hostId] !== undefined ? hostId : claimers[0];
   if (target) rounded[target] = (rounded[target] || 0) + diff;
 
-  const perParticipant: OwedRow[] = collection.participants.map((p) => ({
+  const perParticipant: OwedRow[] = participants.map((p) => ({
     id: p.id,
     name: p.name,
-    slices: totalSlicesFor(state, p.id),
+    slices: countSlicesOf(pizzas, p.id),
     owed: rounded[p.id] || 0,
   }));
 
@@ -117,6 +149,3 @@ export function fmtRub(kopecks: number): string {
   const rub = kopecks / RUB;
   return kopecks % 100 === 0 ? `${rub} ₽` : `${rub.toFixed(2)} ₽`;
 }
-
-export const slicePriceOf = (pizza: Pizza): number =>
-  Math.round(pizza.price / menu.slices_per_pizza);

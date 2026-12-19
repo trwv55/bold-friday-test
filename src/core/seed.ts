@@ -1,5 +1,5 @@
 import type { Collection, Participant, Pizza, State } from './types';
-import { menu, people, RUB } from './data';
+import { menu, people, RUB, generateSlug } from './data';
 
 const HOUR = 3600_000;
 
@@ -36,8 +36,25 @@ export function seedState(): State {
     };
   });
 
+  // половина-на-половину
+  const fc = menu.pizzas.find((p) => p.id === 'four_cheese')!;
+  const mg = menu.pizzas.find((p) => p.id === 'margherita')!;
+  pizzas.push({
+    id: 'pizza-half',
+    menuId: fc.id,
+    name: 'Четыре сыра + Маргарита',
+    price: Math.round(((fc.price + mg.price) / 2) * RUB),
+    vegetarian: fc.vegetarian && mg.vegetarian,
+    halfAllowed: true,
+    slices: Array.from({ length: menu.slices_per_pizza }, () => ({ ownerId: null })),
+    left: { menuId: fc.id, name: fc.name, price: fc.price * RUB },
+    right: { menuId: mg.id, name: mg.name, price: mg.price * RUB },
+  });
+
   const now = Date.now();
   const collection: Collection = {
+    id: generateSlug(),
+    name: 'Пятничная пицца',
     status: 'open',
     hostId: 'anya',
     deadline: now + 2 * HOUR,
@@ -47,4 +64,22 @@ export function seedState(): State {
   };
 
   return { collection, currentUserId: 'anya' };
+}
+
+export function emptyState(): State {
+  const host: Participant = { id: 'anya', name: 'Аня', isHost: true, left: false };
+  const now = Date.now();
+  return {
+    collection: {
+      id: generateSlug(),
+      name: 'Пятничная пицца',
+      status: 'open',
+      hostId: 'anya',
+      deadline: now + 2 * HOUR,
+      demoClock: now,
+      participants: [host],
+      pizzas: [],
+    },
+    currentUserId: 'anya',
+  };
 }

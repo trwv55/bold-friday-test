@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Divider, Typography } from '@mui/material';
 import { fmtRub } from '../../core/pricing';
 import type { OwedRow } from '../../core/pricing';
 import { COLORS } from '../theme';
@@ -13,26 +13,12 @@ type Props = {
 export function MoneyTable({ rows, totalSlices, totalRub, goneIds = [] }: Props) {
   return (
     <Box>
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          color: COLORS.text.muted,
-          fontSize: 13,
-          mb: 0.5,
-        }}
-      >
-        <span>Участник</span>
-        <span>Кусков</span>
-        <span>Сумма</span>
-      </Box>
       {rows.map((r) => (
-        <Box
-          key={r.id}
-          sx={{ display: 'flex', justifyContent: 'space-between', py: 0.5 }}
-        >
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-            <Typography variant="body1">{r.name}</Typography>
+        <Box key={r.id} sx={{ display: 'flex', alignItems: 'center', py: 0.75 }}>
+          <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <Typography variant="body1" noWrap>
+              {r.name}
+            </Typography>
             {goneIds.includes(r.id) && (
               <Box
                 sx={{
@@ -42,28 +28,25 @@ export function MoneyTable({ rows, totalSlices, totalRub, goneIds = [] }: Props)
                   bgcolor: COLORS.bg.hover,
                   color: COLORS.text.muted,
                   fontSize: 12,
+                  flexShrink: 0,
                 }}
               >
                 ушёл
               </Box>
             )}
           </Box>
-          <span>{r.slices}</span>
-          <span>{fmtRub(r.owed)}</span>
+          <Typography variant="body2" color="text.secondary" sx={{ width: 32, textAlign: 'right' }}>
+            {r.slices}
+          </Typography>
+          <Typography variant="body1" sx={{ width: 88, textAlign: 'right', fontWeight: 600 }}>
+            {fmtRub(r.owed)}
+          </Typography>
         </Box>
       ))}
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          borderTop: `1px solid ${COLORS.divider}`,
-          pt: 1,
-          mt: 0.5,
-          fontWeight: 600,
-        }}
-      >
-        <span>Итого · {totalSlices} кусков</span>
-        <span>{fmtRub(totalRub)}</span>
+      <Divider sx={{ my: 1 }} />
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="subtitle1">Итого · {totalSlices} кусков</Typography>
+        <Typography variant="subtitle1">{fmtRub(totalRub)}</Typography>
       </Box>
     </Box>
   );

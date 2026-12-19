@@ -59,4 +59,31 @@ export const theme = createTheme({
       textTransform: 'none',
     },
   },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: { borderRadius: 12 },
+        contained: { boxShadow: '0 2px 6px 0 rgba(236,105,53,0.28)' },
+        outlined: { borderColor: COLORS.border },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          borderRadius: 16,
+          border: `1px solid ${COLORS.border}`,
+          boxShadow: '0 2px 8px 0 rgba(0,0,0,0.06)',
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: { root: { backgroundImage: 'none' } },
+    },
+    MuiChip: {
+      styleOverrides: { root: { fontWeight: 600 } },
+    },
+    MuiLinearProgress: {
+      styleOverrides: { root: { borderRadius: 999, backgroundColor: '#F0F0F0' } },
+    },
+  },
 });

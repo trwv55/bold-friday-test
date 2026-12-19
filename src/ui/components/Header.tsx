@@ -1,4 +1,19 @@
-import { Box, Typography } from '@mui/material';
+import {
+  AppBar,
+  Avatar,
+  AvatarGroup,
+  Box,
+  Chip,
+  Toolbar,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import logoUrl from '../../assets/pizza-logo.svg';
+import { COLORS } from '../theme';
+import { participantColor } from '../utils';
+import { useStore } from '../../core/store';
 
 function fmtCountdown(deadline: number, now: number, closed: boolean) {
   const diff = closed ? 0 : Math.max(0, deadline - now);
@@ -9,42 +24,68 @@ function fmtCountdown(deadline: number, now: number, closed: boolean) {
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
-type Props = {
-  name: string;
-  deadline: number;
-  demoClock: number;
-  participantsCount: number;
-  closed: boolean;
-};
+const fmtDeadline = (deadline: number) =>
+  new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(deadline));
 
-export function Header({ name, deadline, demoClock, participantsCount, closed }: Props) {
+export function Header() {
+  const name = useStore((s) => s.collection.name);
+  const deadline = useStore((s) => s.collection.deadline);
+  const demoClock = useStore((s) => s.collection.demoClock);
+  const participants = useStore((s) => s.collection.participants);
+  const closed = useStore((s) => s.collection.status === 'closed');
+
+  const muiTheme = useTheme();
+  const showAvatars = useMediaQuery(muiTheme.breakpoints.up('sm'));
+
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        px: 3,
-        height: 72,
-        bgcolor: '#FFFFFF',
-        borderBottom: '1px solid #EFEFEF',
-      }}
+    <AppBar
+      position="static"
+      elevation={0}
+      sx={{ bgcolor: '#FFFFFF', borderBottom: '1px solid #EFEFEF' }}
     >
-      <Box>
-        <Typography variant="h2">{name}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Сбор кусков · пятница 13:00
-        </Typography>
-      </Box>
-      <Box sx={{ textAlign: 'right' }}>
-        <Typography variant="body2" color="text.secondary">
-          {closed ? 'Дедлайн прошёл' : 'До дедлайна'}
-        </Typography>
-        <Typography variant="subtitle1">{fmtCountdown(deadline, demoClock, closed)}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {participantsCount} участников
-        </Typography>
-      </Box>
-    </Box>
+      <Toolbar sx={{ minHeight: 72, gap: 2 }}>
+        <Box
+          component="img"
+          src={logoUrl}
+          alt="Кусок"
+          sx={{ width: 44, height: 44, flexShrink: 0, borderRadius: 2.5 }}
+        />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="h2" noWrap>
+            {name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            дедлайн · {fmtDeadline(deadline)}
+          </Typography>
+        </Box>
+        <Chip
+          icon={<ScheduleIcon fontSize="small" />}
+          label={closed ? 'Дедлайн прошёл' : fmtCountdown(deadline, demoClock, closed)}
+          sx={{ fontWeight: 600, flexShrink: 0 }}
+        />
+        {showAvatars && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+            <AvatarGroup
+              max={4}
+              sx={{ '& .MuiAvatar-root': { width: 28, height: 28, fontSize: 12 } }}
+            >
+              {participants.map((p, i) => (
+                <Avatar key={p.id} sx={{ bgcolor: participantColor(i) }}>
+                  {p.name[0]}
+                </Avatar>
+              ))}
+            </AvatarGroup>
+            <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+              {participants.length} участников
+            </Typography>
+          </Box>
+        )}
+      </Toolbar>
+    </AppBar>
   );
 }

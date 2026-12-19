@@ -1,13 +1,21 @@
 export type Slice = { ownerId: string | null };
 
+export type Flavor = {
+  menuId: string;
+  name: string;
+  price: number; // полная цена пиццы, копейки
+};
+
 export type Pizza = {
   id: string;
   menuId: string;
   name: string;
-  price: number; // копейки
+  price: number; // копейки (для половинки — средняя цена)
   vegetarian: boolean;
   halfAllowed: boolean;
   slices: Slice[]; // длина 8
+  left?: Flavor; // половина-на-половину: левая половина (сектора 0–3)
+  right?: Flavor; // правая половина (сектора 4–7)
 };
 
 export type Participant = {
@@ -18,6 +26,8 @@ export type Participant = {
 };
 
 export type Collection = {
+  id: string;
+  name: string;
   status: 'open' | 'closed';
   hostId: string;
   deadline: number; // epoch ms
