@@ -5,7 +5,11 @@ export type OwedRow = {
   id: string;
   name: string;
   slices: number;
-  owed: number; // копейки
+  owed: number; // копейки (итог после округления)
+  slicesBase: number; // куски по номиналу
+  shortfall: number; // доля недобора
+  discount: number; // доля скидки (отрицательная)
+  delivery: number; // доля доставки
 };
 
 export type Totals = {
@@ -70,6 +74,10 @@ export function computeTotals(args: {
         name: p.name,
         slices: countSlicesOf(pizzas, p.id),
         owed: 0,
+        slicesBase: 0,
+        shortfall: 0,
+        discount: 0,
+        delivery: 0,
       })),
       orderTotal: 0,
       discountPercent: 0,
@@ -90,7 +98,9 @@ export function computeTotals(args: {
   );
   const orderTotal = discountedSubtotal + deliveryFee;
 
-  const owedFloat: Record<string, number> = {};
+  const slicesBase: Record<string, number> = {};
+  const shortfall: Record<string, number> = {};
+
   for (const p of ordered) {
     const claimedIdx = p.slices
       .map((s, i) => (s.ownerId ? i : -1))
@@ -103,24 +113,26 @@ export function computeTotals(args: {
     const factor = p.price / claimedValue;
     for (const i of claimedIdx) {
       const owner = p.slices[i].ownerId!;
-      owedFloat[owner] =
-        (owedFloat[owner] || 0) + sliceBasePrice(p, i) * factor;
+      const base = sliceBasePrice(p, i);
+      slicesBase[owner] = (slicesBase[owner] || 0) + base;
+      shortfall[owner] = (shortfall[owner] || 0) + base * (factor - 1);
     }
   }
 
-  for (const k of Object.keys(owedFloat)) {
-    owedFloat[k] *= 1 - discountPercent / 100;
-  }
+  const claimers = Object.keys(slicesBase);
+  const deliveryShare = claimers.length > 0 ? deliveryFee / claimers.length : 0;
 
-  const claimers = Object.keys(owedFloat);
-  if (claimers.length > 0) {
-    const share = deliveryFee / claimers.length;
-    for (const c of claimers) owedFloat[c] += share;
+  // «сырые» суммы до округления (копейки, дробные)
+  const raw: Record<string, number> = {};
+  for (const id of claimers) {
+    const subtotal = (slicesBase[id] || 0) + (shortfall[id] || 0);
+    const afterDiscount = subtotal * (1 - discountPercent / 100);
+    raw[id] = afterDiscount + deliveryShare;
   }
 
   const rounded: Record<string, number> = {};
   let sum = 0;
-  for (const [id, v] of Object.entries(owedFloat)) {
+  for (const [id, v] of Object.entries(raw)) {
     const r = Math.floor(v);
     rounded[id] = r;
     sum += r;
@@ -129,12 +141,22 @@ export function computeTotals(args: {
   const target = rounded[hostId] !== undefined ? hostId : claimers[0];
   if (target) rounded[target] = (rounded[target] || 0) + diff;
 
-  const perParticipant: OwedRow[] = participants.map((p) => ({
-    id: p.id,
-    name: p.name,
-    slices: countSlicesOf(pizzas, p.id),
-    owed: rounded[p.id] || 0,
-  }));
+  const perParticipant: OwedRow[] = participants.map((p) => {
+    const base = slicesBase[p.id] || 0;
+    const sf = shortfall[p.id] || 0;
+    const subtotal = base + sf;
+    const isClaimer = subtotal > 0;
+    return {
+      id: p.id,
+      name: p.name,
+      slices: countSlicesOf(pizzas, p.id),
+      owed: rounded[p.id] || 0,
+      slicesBase: base,
+      shortfall: sf,
+      discount: isClaimer ? -(subtotal * discountPercent) / 100 : 0,
+      delivery: isClaimer ? deliveryShare : 0,
+    };
+  });
 
   return {
     perParticipant,

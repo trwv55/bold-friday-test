@@ -18,15 +18,22 @@ export function DemoStrip() {
   const participants = useStore((s) => s.collection.participants);
   const currentUserId = useStore((s) => s.currentUserId);
   const demoClock = useStore((s) => s.collection.demoClock);
+  const hostId = useStore((s) => s.collection.hostId);
+  const status = useStore((s) => s.collection.status);
   const setCurrentUser = useStore((s) => s.setCurrentUser);
   const advanceTime = useStore((s) => s.advanceTime);
   const resetScenario = useStore((s) => s.resetScenario);
+  const leaveCollection = useStore((s) => s.leaveCollection);
 
   const [open, setOpen] = useState(true);
   const d = new Date(demoClock);
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
   const currentName = participants.find((p) => p.id === currentUserId)?.name ?? '';
+
+  const activeParticipants = participants.filter((p) => !p.left);
+  const isHost = currentUserId === hostId;
+  const canLeave = status === 'open' && !isHost;
 
   return (
     <Paper
@@ -55,13 +62,22 @@ export function DemoStrip() {
             onChange={(e) => setCurrentUser(e.target.value)}
             sx={{ minWidth: 150, bgcolor: '#FFFFFF' }}
           >
-            {participants.map((p) => (
+            {activeParticipants.map((p) => (
               <MenuItem key={p.id} value={p.id}>
                 {p.name}
                 {p.isHost ? ' · хост' : ''}
               </MenuItem>
             ))}
           </Select>
+          {canLeave && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => leaveCollection(currentUserId)}
+            >
+              Покинуть сбор
+            </Button>
+          )}
           {[15, 30, 60].map((m) => (
             <Button key={m} size="small" variant="outlined" onClick={() => advanceTime(m)}>
               {m >= 60 ? `+${m / 60} ч` : `+${m} мин`}

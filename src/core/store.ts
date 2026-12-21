@@ -28,9 +28,11 @@ type Store = State & {
   resetScenario: () => void;
   createCollection: (params: CreateParams) => string;
   addPizza: (menuId: string) => void;
+  addHalfPizza: (leftMenuId: string, rightMenuId: string) => void;
   addParticipant: (name: string, id?: string) => void;
   removeParticipant: (id: string) => void;
   removePizza: (pizzaId: string) => void;
+  leaveCollection: (userId: string) => void;
   joinCollection: (
     collectionId: string,
     name: string,
@@ -193,6 +195,28 @@ export const useStore = create<Store>((set, get) => ({
       return { collection: { ...s.collection, pizzas: [...s.collection.pizzas, pizza] } };
     }),
 
+  addHalfPizza: (leftMenuId, rightMenuId) =>
+    set((s) => {
+      if (s.collection.status !== 'open') return {};
+      const lm = menu.pizzas.find((p) => p.id === leftMenuId);
+      const rm = menu.pizzas.find((p) => p.id === rightMenuId);
+      if (!lm || !rm || !lm.half_allowed || !rm.half_allowed || lm.id === rm.id) return {};
+      const pizza: Pizza = {
+        id: 'pizza-' + Date.now(),
+        menuId: lm.id,
+        name: `${lm.name} + ${rm.name}`,
+        price: Math.round(((lm.price + rm.price) / 2) * RUB),
+        vegetarian: lm.vegetarian && rm.vegetarian,
+        halfAllowed: true,
+        slices: Array.from({ length: menu.slices_per_pizza }, () => ({
+          ownerId: null,
+        })),
+        left: { menuId: lm.id, name: lm.name, price: lm.price * RUB },
+        right: { menuId: rm.id, name: rm.name, price: rm.price * RUB },
+      };
+      return { collection: { ...s.collection, pizzas: [...s.collection.pizzas, pizza] } };
+    }),
+
   addParticipant: (name, id) =>
     set((s) => {
       if (s.collection.status !== 'open') return {};
@@ -222,14 +246,31 @@ export const useStore = create<Store>((set, get) => ({
   removePizza: (pizzaId) =>
     set((s) => {
       if (s.collection.status !== 'open') return {};
-      const pizza = s.collection.pizzas.find((p) => p.id === pizzaId);
-      if (!pizza || pizza.slices.some((sl) => sl.ownerId)) return {};
       return {
         collection: {
           ...s.collection,
           pizzas: s.collection.pizzas.filter((p) => p.id !== pizzaId),
         },
       };
+    }),
+
+  leaveCollection: (userId) =>
+    set((s) => {
+      if (s.collection.status !== 'open') return {};
+      const participant = s.collection.participants.find((p) => p.id === userId);
+      if (!participant || participant.isHost || participant.left) return {};
+      const participants = s.collection.participants.map((p) =>
+        p.id === userId ? { ...p, left: true } : p,
+      );
+      const pizzas = s.collection.pizzas.map((p) => ({
+        ...p,
+        slices: p.slices.map((sl) =>
+          sl.ownerId === userId ? { ownerId: null } : sl,
+        ),
+      }));
+      const currentUserId =
+        s.currentUserId === userId ? s.collection.hostId : s.currentUserId;
+      return { collection: { ...s.collection, participants, pizzas }, currentUserId };
     }),
 
   joinCollection: (collectionId, name) => {

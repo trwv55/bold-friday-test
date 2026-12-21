@@ -5,6 +5,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   IconButton,
   MenuItem,
   TextField,
@@ -23,15 +24,21 @@ export function AddParticipantDialog({ open, onClose }: Props) {
   const addParticipant = useStore((s) => s.addParticipant);
 
   const [selectedId, setSelectedId] = useState('');
+  const [customName, setCustomName] = useState('');
 
   const availablePeople = people.filter(
     (p) => !participants.some((pp) => pp.id === p.id),
   );
 
   const handleAdd = () => {
-    const p = people.find((pp) => pp.id === selectedId);
-    if (p) addParticipant(p.name, p.id);
+    if (selectedId) {
+      const p = people.find((pp) => pp.id === selectedId);
+      if (p) addParticipant(p.name, p.id);
+    } else if (customName.trim()) {
+      addParticipant(customName.trim());
+    }
     setSelectedId('');
+    setCustomName('');
     onClose();
   };
 
@@ -55,23 +62,39 @@ export function AddParticipantDialog({ open, onClose }: Props) {
       <DialogContent sx={{ px: 3, pt: 2 }}>
         <TextField
           select
-          label="Участник"
+          label="Из списка"
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
           fullWidth
+          sx={{ mb: 1.5 }}
         >
+          <MenuItem value="">— выбери —</MenuItem>
           {availablePeople.map((p) => (
             <MenuItem key={p.id} value={p.id}>
               {p.name}
             </MenuItem>
           ))}
         </TextField>
+        <Divider sx={{ my: 1.5 }}>или своё имя</Divider>
+        <TextField
+          fullWidth
+          label="Своё имя"
+          value={customName}
+          onChange={(e) => setCustomName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleAdd();
+          }}
+        />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={onClose} color="inherit">
           Отмена
         </Button>
-        <Button variant="contained" onClick={handleAdd} disabled={!selectedId}>
+        <Button
+          variant="contained"
+          onClick={handleAdd}
+          disabled={!selectedId && !customName.trim()}
+        >
           Добавить
         </Button>
       </DialogActions>

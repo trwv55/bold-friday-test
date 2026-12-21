@@ -153,6 +153,7 @@ export function ResultScreen() {
               totalSlices={totalSlices}
               totalRub={totals.orderTotal}
               goneIds={goneIds}
+              discountPercent={totals.discountPercent}
             />
           </Paper>
         </Box>

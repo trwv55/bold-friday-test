@@ -45,6 +45,7 @@ export function Sidebar({ totals, isHost, closed, onNewCollection, onAddPizza }:
           rows={totals.perParticipant}
           totalSlices={totalSlices}
           totalRub={totals.orderTotal}
+          discountPercent={totals.discountPercent}
         />
       </Paper>
 
