@@ -8,13 +8,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
+  IconButton,
   MenuItem,
   Paper,
   TextField,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import CloseIcon from '@mui/icons-material/Close';
 import { menu, people } from '../../core/data';
 import { useStore, buildInviteLink } from '../../core/store';
 import { participantColor } from '../utils';
@@ -44,7 +45,6 @@ export function CreateCollectionScreen({ onCancel, onCreated }: Props) {
   const [firstPizza, setFirstPizza] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [selectedId, setSelectedId] = useState('');
-  const [customName, setCustomName] = useState('');
 
   const deadline = new Date(`${date}T${time}`).getTime();
   const deadlineValid = !Number.isNaN(deadline) && deadline > Date.now();
@@ -54,19 +54,11 @@ export function CreateCollectionScreen({ onCancel, onCreated }: Props) {
   );
 
   const addParticipant = () => {
-    if (selectedId) {
-      const p = people.find((pp) => pp.id === selectedId);
-      if (p) {
-        setParticipants((prev) => [...prev, { id: p.id, name: p.name, isHost: false }]);
-      }
-    } else if (customName.trim()) {
-      setParticipants((prev) => [
-        ...prev,
-        { id: 'p-' + Date.now(), name: customName.trim(), isHost: false },
-      ]);
+    const p = people.find((pp) => pp.id === selectedId);
+    if (p) {
+      setParticipants((prev) => [...prev, { id: p.id, name: p.name, isHost: false }]);
     }
     setSelectedId('');
-    setCustomName('');
     setAddOpen(false);
   };
 
@@ -144,10 +136,10 @@ export function CreateCollectionScreen({ onCancel, onCreated }: Props) {
             />
           </Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {participants.map((p, i) => (
+            {participants.map((p) => (
               <Chip
                 key={p.id}
-                avatar={<Avatar sx={{ bgcolor: participantColor(i) }}>{p.name[0]}</Avatar>}
+                avatar={<Avatar sx={{ bgcolor: participantColor(p.id) }}>{p.name[0]}</Avatar>}
                 label={p.isHost ? `${p.name} · хост` : p.name}
                 onDelete={p.isHost ? undefined : () => removeParticipant(p.id)}
                 sx={
@@ -198,40 +190,42 @@ export function CreateCollectionScreen({ onCancel, onCreated }: Props) {
       </Box>
 
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Добавить участника</DialogTitle>
+        <DialogTitle
+          sx={{
+            m: 0,
+            px: 3,
+            py: 2,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          Добавить участника
+          <IconButton size="small" onClick={() => setAddOpen(false)} aria-label="close">
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
         <DialogContent>
           <TextField
             select
-            label="Из списка"
+            label="Участник"
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
             fullWidth
-            sx={{ mb: 1.5 }}
           >
-            <MenuItem value="">— выбери —</MenuItem>
             {availablePeople.map((p) => (
               <MenuItem key={p.id} value={p.id}>
                 {p.name}
               </MenuItem>
             ))}
           </TextField>
-          <Divider sx={{ my: 1.5 }}>или своё имя</Divider>
-          <TextField
-            fullWidth
-            label="Своё имя"
-            value={customName}
-            onChange={(e) => setCustomName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') addParticipant();
-            }}
-          />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAddOpen(false)}>Отмена</Button>
           <Button
             variant="contained"
             onClick={addParticipant}
-            disabled={!selectedId && !customName.trim()}
+            disabled={!selectedId}
           >
             Добавить
           </Button>

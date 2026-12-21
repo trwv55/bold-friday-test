@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Box, Button, Divider, Paper, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import AddBoxIcon from '@mui/icons-material/AddBox';
 import { MoneyTable } from './MoneyTable';
-import { useStore } from '../../core/store';
+import { AddParticipantDialog } from './AddParticipantDialog';
+import { DeadlineDialog } from './DeadlineDialog';
 import type { Totals } from '../../core/pricing';
 
 type Props = {
@@ -16,7 +18,8 @@ type Props = {
 };
 
 export function Sidebar({ totals, isHost, closed, onNewCollection, onAddPizza }: Props) {
-  const addParticipant = useStore((s) => s.addParticipant);
+  const [addOpen, setAddOpen] = useState(false);
+  const [deadlineOpen, setDeadlineOpen] = useState(false);
   const totalSlices = totals.perParticipant.reduce((s, r) => s + r.slices, 0);
 
   return (
@@ -53,18 +56,22 @@ export function Sidebar({ totals, isHost, closed, onNewCollection, onAddPizza }:
           <Button
             variant="outlined"
             startIcon={<PersonAddIcon />}
-            onClick={() => {
-              const name = window.prompt('Имя участника');
-              if (name && name.trim()) addParticipant(name.trim());
-            }}
+            onClick={() => setAddOpen(true)}
           >
             Добавить участника
           </Button>
-          <Button color="inherit" startIcon={<ScheduleIcon />}>
+          <Button
+            color="inherit"
+            startIcon={<ScheduleIcon />}
+            onClick={() => setDeadlineOpen(true)}
+          >
             Изменить дедлайн
           </Button>
         </Paper>
       )}
+
+      <AddParticipantDialog open={addOpen} onClose={() => setAddOpen(false)} />
+      <DeadlineDialog open={deadlineOpen} onClose={() => setDeadlineOpen(false)} />
     </Box>
   );
 }

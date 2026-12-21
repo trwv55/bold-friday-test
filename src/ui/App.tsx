@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Box,
   Button,
   Paper,
@@ -19,6 +18,7 @@ import { SlicePickerPopup } from './components/SlicePickerPopup';
 import { CreateCollectionScreen } from './components/CreateCollectionScreen';
 import { JoinScreen } from './components/JoinScreen';
 import { AddPizzaPopup } from './components/AddPizzaPopup';
+import { ResultScreen } from './components/ResultScreen';
 import { COLORS } from './theme';
 import type { Pizza } from '../core/types';
 
@@ -107,25 +107,15 @@ export default function App() {
           onCreated={() => setView('gathering')}
         />
       ) : view === 'join' ? (
-        <JoinScreen
-          initialLink={joinLink}
-          onJoined={() => setView('gathering')}
-          onBack={() => setView('gathering')}
-        />
+        <JoinScreen initialLink={joinLink} onJoined={() => setView('gathering')} />
       ) : (
         <>
           <Header />
           <DemoStrip />
 
-          {closed && (
-            <Alert severity={totals.orderedCount > 0 ? 'success' : 'warning'} sx={{ mx: 2, mt: 2 }}>
-              {totals.orderedCount > 0
-                ? 'Дедлайн прошёл — заказ ушёл в пиццерию.'
-                : 'Дедлайн прошёл — заказ не собран.'}
-            </Alert>
-          )}
-
-          {isPhone ? (
+          {closed ? (
+            <ResultScreen />
+          ) : isPhone ? (
             <>
               <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2, pb: 12 }}>
                 {pizzas.length === 0 ? emptyPlaceholder : cards}

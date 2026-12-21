@@ -5,10 +5,9 @@ import { useStore, parseInvite } from '../../core/store';
 type Props = {
   initialLink?: string;
   onJoined: () => void;
-  onBack: () => void;
 };
 
-export function JoinScreen({ initialLink = '', onJoined, onBack }: Props) {
+export function JoinScreen({ initialLink = '', onJoined }: Props) {
   const [link, setLink] = useState(initialLink);
   const collectionId = useStore((s) => s.collection.id);
   const collectionName = useStore((s) => s.collection.name);
@@ -72,10 +71,7 @@ export function JoinScreen({ initialLink = '', onJoined, onBack }: Props) {
           </Alert>
         )}
 
-        <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'flex-end' }}>
-          <Button onClick={onBack} color="inherit">
-            На главную
-          </Button>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button variant="contained" disabled={status !== 'valid'} onClick={handleJoin}>
             Присоединиться
           </Button>

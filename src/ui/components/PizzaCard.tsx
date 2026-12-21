@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -50,6 +50,11 @@ export function PizzaCard({
   const free = freeSlices(pizza);
   const my = pizza.slices.filter((s) => s.ownerId === activeUserId).length;
   const [count, setCount] = useState(1);
+
+  useEffect(() => {
+    setCount(1);
+  }, [activeUserId]);
+
   const c = Math.min(Math.max(count, 1), free);
   const ok = occupied >= menu.min_slices_to_order;
   const progress = (occupied / menu.slices_per_pizza) * 100;

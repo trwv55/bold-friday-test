@@ -6,10 +6,12 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  IconButton,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import { PizzaDiagram } from './PizzaDiagram';
 import { Stepper } from './Stepper';
 import { sliceBasePrice, fmtRub, freeSlicesByHalf } from '../../core/pricing';
@@ -60,11 +62,28 @@ export function SlicePickerPopup({ pizza, activeUserId, onClose, onConfirm }: Pr
 
   return (
     <Dialog open={!!pizza} onClose={onClose} fullScreen={fullScreen} maxWidth="sm" fullWidth>
-      <DialogTitle>
-        {pizza.name}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          половина-на-половину · выбери куски
-        </Typography>
+      <DialogTitle
+        sx={{
+          m: 0,
+          px: 3,
+          py: 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+        }}
+      >
+        <Box>
+          <Typography variant="h6" component="div">
+            {pizza.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+            половина-на-половину · выбери куски
+          </Typography>
+        </Box>
+        <IconButton size="small" onClick={onClose} aria-label="close">
+          <CloseIcon fontSize="small" />
+        </IconButton>
       </DialogTitle>
       <DialogContent
         sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, pt: 1, pb: 3 }}

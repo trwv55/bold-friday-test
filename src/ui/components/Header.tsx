@@ -15,8 +15,8 @@ import { COLORS } from '../theme';
 import { participantColor } from '../utils';
 import { useStore } from '../../core/store';
 
-function fmtCountdown(deadline: number, now: number, closed: boolean) {
-  const diff = closed ? 0 : Math.max(0, deadline - now);
+function fmtCountdown(deadline: number, now: number) {
+  const diff = Math.max(0, deadline - now);
   const h = Math.floor(diff / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
   const s = Math.floor((diff % 60000) / 1000);
@@ -38,9 +38,12 @@ export function Header() {
   const demoClock = useStore((s) => s.collection.demoClock);
   const participants = useStore((s) => s.collection.participants);
   const closed = useStore((s) => s.collection.status === 'closed');
+  const pizzasCount = useStore((s) => s.collection.pizzas.length);
 
   const muiTheme = useTheme();
   const showAvatars = useMediaQuery(muiTheme.breakpoints.up('sm'));
+
+  const empty = pizzasCount === 0;
 
   return (
     <AppBar
@@ -60,12 +63,18 @@ export function Header() {
             {name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            дедлайн · {fmtDeadline(deadline)}
+            {empty ? 'сбор ещё не настроен' : `дедлайн · ${fmtDeadline(deadline)}`}
           </Typography>
         </Box>
         <Chip
           icon={<ScheduleIcon fontSize="small" />}
-          label={closed ? 'Дедлайн прошёл' : fmtCountdown(deadline, demoClock, closed)}
+          label={
+            closed
+              ? 'Дедлайн прошёл'
+              : empty
+                ? '00:00:00'
+                : fmtCountdown(deadline, demoClock)
+          }
           sx={{ fontWeight: 600, flexShrink: 0 }}
         />
         {showAvatars && (
@@ -74,8 +83,8 @@ export function Header() {
               max={4}
               sx={{ '& .MuiAvatar-root': { width: 28, height: 28, fontSize: 12 } }}
             >
-              {participants.map((p, i) => (
-                <Avatar key={p.id} sx={{ bgcolor: participantColor(i) }}>
+              {participants.map((p) => (
+                <Avatar key={p.id} sx={{ bgcolor: participantColor(p.id) }}>
                   {p.name[0]}
                 </Avatar>
               ))}

@@ -13,6 +13,7 @@ export type CreateParams = {
 
 type Store = State & {
   setCurrentUser: (id: string) => void;
+  setDeadline: (deadline: number) => void;
   claimSlices: (userId: string, pizzaId: string, count: number) => void;
   releaseOneSlice: (userId: string, pizzaId: string) => void;
   releaseSlices: (userId: string, pizzaId: string) => void;
@@ -27,7 +28,7 @@ type Store = State & {
   resetScenario: () => void;
   createCollection: (params: CreateParams) => string;
   addPizza: (menuId: string) => void;
-  addParticipant: (name: string) => void;
+  addParticipant: (name: string, id?: string) => void;
   removeParticipant: (id: string) => void;
   removePizza: (pizzaId: string) => void;
   joinCollection: (
@@ -40,6 +41,12 @@ export const useStore = create<Store>((set, get) => ({
   ...(loadState() ?? seedState()),
 
   setCurrentUser: (id) => set({ currentUserId: id }),
+
+  setDeadline: (deadline) =>
+    set((s) => {
+      if (s.collection.status !== 'open') return {};
+      return { collection: { ...s.collection, deadline } };
+    }),
 
   claimSlices: (userId, pizzaId, count) =>
     set((s) => {
@@ -186,12 +193,12 @@ export const useStore = create<Store>((set, get) => ({
       return { collection: { ...s.collection, pizzas: [...s.collection.pizzas, pizza] } };
     }),
 
-  addParticipant: (name) =>
+  addParticipant: (name, id) =>
     set((s) => {
       if (s.collection.status !== 'open') return {};
       if (s.collection.participants.length >= 30) return {};
       const p = {
-        id: 'p-' + Date.now(),
+        id: id ?? 'p-' + Date.now(),
         name: name.trim(),
         isHost: false,
         left: false,

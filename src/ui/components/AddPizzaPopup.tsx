@@ -3,8 +3,10 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  IconButton,
   Typography,
 } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import { menu } from '../../core/data';
 import { useStore } from '../../core/store';
 import { pizzaPhoto } from '../photos';
@@ -26,13 +28,27 @@ export function AddPizzaPopup({ open, onClose }: Props) {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>Добавить пиццу</DialogTitle>
-      <DialogContent sx={{ pb: 3 }}>
+      <DialogTitle
+        sx={{
+          m: 0,
+          px: 3,
+          py: 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        Добавить пиццу
+        <IconButton size="small" onClick={onClose} aria-label="close">
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent sx={{ px: 3, pb: 3, pt: 2 }}>
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-            gap: 1.5,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gap: 2,
           }}
         >
           {menu.pizzas.map((p) => {
@@ -50,27 +66,31 @@ export function AddPizzaPopup({ open, onClose }: Props) {
                   '&:hover': { boxShadow: 3, transform: 'translateY(-2px)' },
                 }}
               >
-                {photo ? (
-                  <Box
-                    component="img"
-                    src={photo}
-                    alt={p.name}
-                    sx={{ width: '100%', height: 100, objectFit: 'cover', display: 'block' }}
-                  />
-                ) : (
-                  <Box
-                    sx={{
-                      height: 100,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: '#F5F5F5',
-                    }}
-                  >
-                    <PizzaDiagram slices={Array(8).fill(null)} size={56} />
-                  </Box>
-                )}
-                <Box sx={{ px: 1.5, py: 1 }}>
+                <Box
+                  sx={{
+                    height: 150,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    bgcolor: '#F5F5F5',
+                  }}
+                >
+                  {photo ? (
+                    <Box
+                      component="img"
+                      src={photo}
+                      alt={p.name}
+                      sx={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                      }}
+                    />
+                  ) : (
+                    <PizzaDiagram slices={Array(8).fill(null)} size={72} />
+                  )}
+                </Box>
+                <Box sx={{ px: 2, py: 1.5 }}>
                   <Typography variant="body1" sx={{ fontWeight: 600 }} noWrap>
                     {p.name}
                   </Typography>
