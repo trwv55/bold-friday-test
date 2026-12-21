@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Pizza, State } from './types';
-import { seedState, emptyState } from './seed';
+import { emptyState } from './seed';
 import { loadState, saveState } from './persistence';
 import { menu, RUB, generateSlug } from './data';
 
@@ -40,7 +40,7 @@ type Store = State & {
 };
 
 export const useStore = create<Store>((set, get) => ({
-  ...(loadState() ?? seedState()),
+  ...(loadState() ?? emptyState()),
 
   setCurrentUser: (id) => set({ currentUserId: id }),
 
